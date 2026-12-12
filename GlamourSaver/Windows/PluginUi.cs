@@ -26,6 +26,11 @@ public sealed class PluginUi : IDisposable
 
     private bool settingsOpen;
     private bool inspectWasVisible;
+    private FFXIVClientStructs.FFXIV.Common.Math.Bounds frameBounds;
+    private CoordinateReader.EquipmentStatus? frameStatus;
+    private (int Width, int Height, CoordinateReader.EquipmentStatus State, DisplayLanguage Language,
+        System.Globalization.CultureInfo Culture) detectionKey;
+    private string? detectionText;
     private bool positionEditing;
     private int draftButtonOffsetX;
     private int draftButtonOffsetY;
@@ -75,6 +80,8 @@ public sealed class PluginUi : IDisposable
     private unsafe void DrawCaptureButton()
     {
         var inspectVisible = TryGetInspectAddon(out _, out var bounds);
+        frameBounds = bounds;
+        frameStatus = null;
         if (!inspectVisible)
         {
             if (positionEditing)
@@ -107,8 +114,6 @@ public sealed class PluginUi : IDisposable
             return;
         }
 
-        var busy = Volatile.Read(ref posting) != 0 || operation.Busy;
-        var dataReady = reader.IsReady;
         if (positionEditing)
         {
             ImGui.Button("SendDiscord##PositionPreview");
@@ -123,6 +128,10 @@ public sealed class PluginUi : IDisposable
         }
         else
         {
+            var busy = Volatile.Read(ref posting) != 0 || operation.Busy;
+            var state = reader.GetStatus(firstOnly: !settingsOpen);
+            if (settingsOpen) frameStatus = state;
+            var dataReady = state.Ready;
             if (busy || !dataReady)
                 ImGui.BeginDisabled();
             var buttonLabel = busy
@@ -136,7 +145,7 @@ public sealed class PluginUi : IDisposable
             if (!dataReady)
             {
                 ImGui.Separator();
-                ImGui.TextDisabled(reader.StateDescription);
+                ImGui.TextDisabled(reader.Describe(state));
             }
 
             if (!string.IsNullOrWhiteSpace(status))
@@ -489,12 +498,27 @@ public sealed class PluginUi : IDisposable
         return bounds.Width > 0 && bounds.Height > 0;
     }
 
-    private unsafe string GetInspectDetectionText()
-        => TryGetInspectAddon(out _, out var bounds)
-            ? localization.Format("Window detected: CharacterInspect ({0}x{1}) / {2}", bounds.Width, bounds.Height, reader.StateDescription)
-            : T(
+    private string GetInspectDetectionText()
+    {
+        if (!inspectWasVisible)
+            return T(
                 "Window detection: CharacterInspect is not currently visible.",
                 "画面検出: CharacterInspectは現在表示されていません。");
+        var state = frameStatus ?? reader.GetStatus(firstOnly: false);
+        return FormatDetection(frameBounds.Width, frameBounds.Height, state);
+    }
+
+    private string FormatDetection(int width, int height, CoordinateReader.EquipmentStatus state)
+    {
+        var key = (width, height, state, localization.ResolvedLanguage, System.Globalization.CultureInfo.CurrentCulture);
+        if (detectionText is null || detectionKey != key)
+        {
+            detectionText = localization.Format("Window detected: CharacterInspect ({0}x{1}) / {2}",
+                width, height, reader.Describe(state));
+            detectionKey = key;
+        }
+        return detectionText;
+    }
 
     private Vector2 CalculateButtonPosition(
         FFXIVClientStructs.FFXIV.Common.Math.Bounds bounds,

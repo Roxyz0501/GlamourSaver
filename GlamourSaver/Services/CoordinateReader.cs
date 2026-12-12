@@ -17,13 +17,48 @@ public sealed unsafe class CoordinateReader(
         "Earrings", "Necklace", "Bracelets", "Right Ring", "Left Ring", "Soul Crystal",
     ];
 
-    public bool IsReady
+    // Only numeric display state crosses the native read boundary. No pointer or item is cached.
+    public readonly record struct EquipmentStatus(int Count, uint FetchStatus)
     {
-        get
+        public bool Ready => Count > 0;
+    }
+
+    public bool IsReady => GetStatus(firstOnly: true).Ready;
+
+    internal EquipmentStatus GetStatus(bool firstOnly) => Inspect(GetAgent(), firstOnly);
+
+    private static EquipmentStatus Inspect(AgentInspect* agent, bool firstOnly)
+    {
+        if (agent == null) return new(-1, 0);
+        var count = 0;
+        for (var i = 0; i < EnglishSlotNames.Length; i++)
         {
-            var agent = GetAgent();
-            return agent != null && CountAvailableItems(agent) > 0;
+            ref readonly var equipped = ref agent->Items[i];
+            if (agent->GlamourItems[i].ItemId == 0 && equipped.GlamourItemId == 0 && equipped.ItemId == 0)
+                continue;
+            if (firstOnly) return new(1, 0);
+            count++;
         }
+        return new(count, count == 0 ? agent->FetchCharacterDataStatus : 0);
+    }
+
+    private static uint AppearanceId(AgentInspect* agent, int index)
+    {
+        var coordinate = agent->GlamourItems[index].ItemId;
+        if (coordinate != 0) return coordinate;
+        ref readonly var equipped = ref agent->Items[index];
+        return equipped.GlamourItemId != 0 ? equipped.GlamourItemId : equipped.ItemId;
+    }
+
+    private static int CollectIds(AgentInspect* agent, Span<uint> ids)
+    {
+        var count = 0;
+        for (var i = 0; i < ids.Length; i++)
+        {
+            ids[i] = AppearanceId(agent, i);
+            if (ids[i] != 0) count++;
+        }
+        return count;
     }
 
     /// <summary>
@@ -46,25 +81,22 @@ public sealed unsafe class CoordinateReader(
         }
     }
 
-    public string StateDescription
+    public string StateDescription => Describe(GetStatus(firstOnly: false));
+
+    internal string Describe(EquipmentStatus state)
     {
-        get
+        if (state.Count < 0)
+            return localization.Text("Inspect agent was not found.", "Inspect Agentが見つかりません");
+        if (state.Ready)
+            return localization.Format("Equipment data ready ({0} slots)", state.Count);
+        return state.FetchStatus switch
         {
-            var agent = GetAgent();
-            if (agent == null)
-                return localization.Text("Inspect agent was not found.", "Inspect Agentが見つかりません");
-            var itemCount = CountAvailableItems(agent);
-            if (itemCount > 0)
-                return localization.Format("Equipment data ready ({0} slots)", itemCount);
-            return agent->FetchCharacterDataStatus switch
-            {
-                0 => localization.Text("Waiting for character data", "キャラクターデータ待機中"),
-                1 => localization.Text("Loading character data", "キャラクターデータ取得中"),
-                2 => localization.Text("Equipment data ready", "装備データ取得済み"),
-                3 => localization.Text("Failed to load character data", "キャラクターデータ取得失敗"),
-                var value => localization.Format("Character data status: {0}", value),
-            };
-        }
+            0 => localization.Text("Waiting for character data", "キャラクターデータ待機中"),
+            1 => localization.Text("Loading character data", "キャラクターデータ取得中"),
+            2 => localization.Text("Equipment data ready", "装備データ取得済み"),
+            3 => localization.Text("Failed to load character data", "キャラクターデータ取得失敗"),
+            var value => localization.Format("Character data status: {0}", value),
+        };
     }
 
     public CoordinateSnapshot? Read()
@@ -75,25 +107,23 @@ public sealed unsafe class CoordinateReader(
             var uiState = UIState.Instance();
             // FetchCharacterDataStatus は画面反映後に 0 へ戻るため、完了フラグには使わない。
             // 実際の装備配列が埋まっていることを読み取り可能条件とする。
-            if (agent == null || uiState == null || CountAvailableItems(agent) == 0)
+            if (agent == null || uiState == null)
                 return null;
+
+            Span<uint> ids = stackalloc uint[EnglishSlotNames.Length];
+            var count = CollectIds(agent, ids);
+            if (count == 0) return null;
 
             var name = uiState->Inspect.NameString.Trim();
             if (name.Length == 0)
                 name = localization.Format("Character {0:X8}", agent->CurrentEntityId);
 
             var itemSheet = dataManager.GetExcelSheet<Item>();
-            var result = new List<CoordinateItem>(EnglishSlotNames.Length);
-            for (var i = 0; i < EnglishSlotNames.Length; i++)
+            var result = new List<CoordinateItem>(count);
+            var prefix = DatabasePrefix(localization.ResolvedLanguage);
+            for (var i = 0; i < ids.Length; i++)
             {
-                var equipped = agent->Items[i];
-                var coordinate = agent->GlamourItems[i];
-
-                // コーディネート側の配列を最優先し、未設定時は装備に付与されたミラプリ、素の装備の順で補完。
-                var itemId = coordinate.ItemId != 0
-                    ? coordinate.ItemId
-                    : equipped.GlamourItemId != 0 ? equipped.GlamourItemId : equipped.ItemId;
-                itemId %= 1_000_000;
+                var itemId = ids[i] % 1_000_000;
                 if (itemId == 0 || !itemSheet.TryGetRow(itemId, out var row))
                     continue;
 
@@ -101,7 +131,8 @@ public sealed unsafe class CoordinateReader(
                 if (string.IsNullOrWhiteSpace(itemName))
                     continue;
 
-                result.Add(new CoordinateItem(i, localization.Text(EnglishSlotNames[i]), itemId, itemName, BuildDatabaseUrl(itemName)));
+                result.Add(new CoordinateItem(i, localization.Text(EnglishSlotNames[i]), itemId, itemName,
+                    prefix + Uri.EscapeDataString(itemName)));
             }
 
             return new CoordinateSnapshot(name, result);
@@ -121,28 +152,11 @@ public sealed unsafe class CoordinateReader(
             : (AgentInspect*)module->GetAgentByInternalId(AgentId.Inspect);
     }
 
-    private static int CountAvailableItems(AgentInspect* agent)
+    private static string DatabasePrefix(DisplayLanguage language) => language switch
     {
-        var count = 0;
-        for (var i = 0; i < EnglishSlotNames.Length; i++)
-        {
-            var equipped = agent->Items[i];
-            var coordinate = agent->GlamourItems[i];
-            if (coordinate.ItemId != 0 || equipped.GlamourItemId != 0 || equipped.ItemId != 0)
-                count++;
-        }
-        return count;
-    }
-
-    private string BuildDatabaseUrl(string itemName)
-    {
-        var host = localization.ResolvedLanguage switch
-        {
-            DisplayLanguage.Japanese => "jp.finalfantasyxiv.com",
-            DisplayLanguage.German => "de.finalfantasyxiv.com",
-            DisplayLanguage.French => "fr.finalfantasyxiv.com",
-            _ => "na.finalfantasyxiv.com",
-        };
-        return $"https://{host}/lodestone/playguide/db/item/?q=" + Uri.EscapeDataString(itemName);
-    }
+        DisplayLanguage.Japanese => "https://jp.finalfantasyxiv.com/lodestone/playguide/db/item/?q=",
+        DisplayLanguage.German => "https://de.finalfantasyxiv.com/lodestone/playguide/db/item/?q=",
+        DisplayLanguage.French => "https://fr.finalfantasyxiv.com/lodestone/playguide/db/item/?q=",
+        _ => "https://na.finalfantasyxiv.com/lodestone/playguide/db/item/?q=",
+    };
 }

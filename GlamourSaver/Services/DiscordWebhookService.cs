@@ -114,14 +114,48 @@ public sealed class DiscordWebhookService(
         if (snapshot.Items.Count == 0)
             return localization.Text("No equipment could be read.", "装備を取得できませんでした。");
 
-        return string.Join("\n", snapshot.Items.Select(item =>
-            configuration.IncludeSlotNames
-                ? $"**{item.SlotName}**: [{Escape(item.ItemName)}]({item.DatabaseUrl})"
-                : $"[{Escape(item.ItemName)}]({item.DatabaseUrl})"));
-    }
+        var slots = configuration.IncludeSlotNames;
+        var rows = snapshot.Items;
+        var length = rows.Count - 1; // Inter-row newlines
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var item = rows[i];
+            length += item.ItemName.Length + item.DatabaseUrl.Length + 4 + (slots ? item.SlotName.Length + 6 : 0);
+            foreach (var ch in item.ItemName)
+                if (NeedsEscape(ch)) length++;
+        }
+        return string.Create(length, (rows, slots), static (destination, state) =>
+        {
+            var offset = 0;
+            for (var i = 0; i < state.rows.Count; i++)
+            {
+                var item = state.rows[i];
+                if (i != 0) destination[offset++] = '\n';
+                if (state.slots)
+                {
+                    destination[offset++] = '*';
+                    destination[offset++] = '*';
+                    item.SlotName.CopyTo(destination[offset..]);
+                    offset += item.SlotName.Length;
+                    "**: ".CopyTo(destination[offset..]);
+                    offset += 4;
+                }
+                destination[offset++] = '[';
+                foreach (var ch in item.ItemName)
+                {
+                    if (NeedsEscape(ch)) destination[offset++] = '\\';
+                    destination[offset++] = ch;
+                }
+                destination[offset++] = ']';
+                destination[offset++] = '(';
+                item.DatabaseUrl.CopyTo(destination[offset..]);
+                offset += item.DatabaseUrl.Length;
+                destination[offset++] = ')';
+            }
+        });
 
-    private static string Escape(string value)
-        => value.Replace("\\", "\\\\").Replace("*", "\\*").Replace("_", "\\_").Replace("[", "\\[").Replace("]", "\\]");
+        static bool NeedsEscape(char ch) => ch is '\\' or '*' or '_' or '[' or ']';
+    }
 
     private async Task<HttpResponseMessage> SendSafelyAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {

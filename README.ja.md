@@ -122,7 +122,7 @@ dotnet restore .\GlamourSaver\GlamourSaver.csproj --locked-mode
 dotnet build .\GlamourSaver\GlamourSaver.csproj -c Release --no-restore
 ```
 
-SDKは `global.json`、NuGet依存は `packages.lock.json` で固定しています。ZIPは `GlamourSaver/bin/Release/GlamourSaver/GlamourSaver-1.0.0.2.zip` に生成されます。
+SDKは `global.json`、NuGet依存は `packages.lock.json` で固定しています。ZIPは `GlamourSaver/bin/Release/GlamourSaver/GlamourSaver-1.0.0.4.zip` に生成されます。
 
 ## 任意支援
 
