@@ -29,8 +29,8 @@ internal static class StandardPluginTabs
     public static void PopSupportTabStyle() => ImGui.PopStyleColor(4);
 
     /// <summary>
-    /// Draws the three shared trailing tabs in their required order. Call this only after every
-    /// plugin-specific tab so the right edge is always Settings, Language settings, then Support.
+    /// Draws Settings, Commands, optional Information, Language settings and Support.
+    /// Call after the plugin-specific tabs. The optional callbacks preserve older callers.
     /// </summary>
     public static void DrawStandardTrailingTabs(
         string settingsLabel,
@@ -41,12 +41,19 @@ internal static class StandardPluginTabs
         string supportLabel,
         Action drawSupport,
         string? infoLabel = null,
-        Action? drawInfo = null)
+        Action? drawInfo = null,
+        string? commandsLabel = null,
+        Action? drawCommands = null)
     {
         if (ImGui.BeginTabItem($"{settingsLabel}###{settingsStableId}"))
         {
             drawSettings();
             ImGui.EndTabItem();
+        }
+
+        if (drawCommands != null && ImGui.BeginTabItem($"{commandsLabel}###PluginCommandReference"))
+        {
+            try { drawCommands(); } finally { ImGui.EndTabItem(); }
         }
 
         if (drawInfo != null && ImGui.BeginTabItem($"{infoLabel}###DependencyInfo"))

@@ -51,6 +51,8 @@ Dalamud設定の「試験的機能」から下記のRoxyz0501共通カスタム�
 
 - `/glamoursaver` — 設定画面を開きます。
 
+「設定」の右隣にある「コマンド」タブで、行の右端のコピーアイコンを押すと `/glamoursaver` をコピーできます。コピー操作でコマンドが実行されたり、Discordに送信されたりすることはありません。
+
 ## 設定
 
 - `言語設定` タブ: `日本語`、`English`、`Deutsch`、`Français`、`한국어`、`简体中文`、`繁體中文` から選びます。有効な保存値がない初回だけ、ゲーム言語、Dalamudの公開UI言語、Englishの順で決定して具体値を保存します。Auto値はなく、以後の起動時検出で保存値を上書きしません。Dalamud API 15には独立したランチャー言語を取得する公開APIがないため、非公開設定は読みません。
@@ -122,7 +124,7 @@ dotnet restore .\GlamourSaver\GlamourSaver.csproj --locked-mode
 dotnet build .\GlamourSaver\GlamourSaver.csproj -c Release --no-restore
 ```
 
-SDKは `global.json`、NuGet依存は `packages.lock.json` で固定しています。ZIPは `GlamourSaver/bin/Release/GlamourSaver/GlamourSaver-1.0.0.4.zip` に生成されます。
+SDKは `global.json`、NuGet依存は `packages.lock.json` で固定しています。ZIPは `GlamourSaver/bin/Release/GlamourSaver/GlamourSaver-1.0.0.5.zip` に生成されます。
 
 ## 任意支援
 

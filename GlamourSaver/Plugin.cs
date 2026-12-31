@@ -8,7 +8,7 @@ namespace GlamourSaver;
 
 public sealed class Plugin : IDalamudPlugin
 {
-    private const string Command = "/glamoursaver";
+    internal const string Command = "/glamoursaver";
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly ICommandManager commandManager;
     private readonly PluginUi ui;

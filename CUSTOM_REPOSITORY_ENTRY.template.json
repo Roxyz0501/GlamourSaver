@@ -1,10 +1,10 @@
 {
   "Author": "Roxyz0501",
   "Name": "Glamour Saver",
-  "Punchline": "Save an examined character's glamour to Discord with one explicit click.",
-  "Description": "Adds a SendDiscord button beside the Examine window. Only when pressed, it posts a cropped image, target character name, appearance item names, and Eorzea Database search links to the configured Discord Webhook. The UI supports seven languages.",
+  "Punchline": "ミラプリをDiscordに保存 / Save glamours to Discord.",
+  "Description": "できること　「調べる」画面の切り抜き画像、対象のキャラクター名、見た目に使われている装備名、エオルゼアデータベースの検索リンクをDiscordに投稿できます。\n主な操作　「設定」でDiscord Webhook URLを入力します。他のキャラクターを右クリックして「調べる」を開き、装備の読み込み後に「SendDiscord」を押します。\n主なコマンド　/glamoursaver で設定画面を開きます。\n\nFeatures — Post a crop of the Examine window, the character’s name, appearance item names and Eorzea Database search links to Discord.\nHow to use — Enter your Discord Webhook URL in Settings. Right-click another character, select Examine, wait for the equipment to load and press SendDiscord.\nCommands — /glamoursaver opens the settings window.",
   "InternalName": "GlamourSaver",
-  "AssemblyVersion": "1.0.0.4",
+  "AssemblyVersion": "1.0.0.5",
   "RepoUrl": "https://github.com/Roxyz0501/GlamourSaver",
   "IconUrl": "https://raw.githubusercontent.com/Roxyz0501/GlamourSaver/main/GlamourSaver/images/icon.png",
   "ApplicableVersion": "any",
@@ -18,7 +18,7 @@
   ],
   "IsHide": false,
   "IsTestingExclusive": false,
-  "DownloadLinkInstall": "https://github.com/Roxyz0501/GlamourSaver/releases/download/v1.0.0.4/GlamourSaver-1.0.0.4.zip",
-  "DownloadLinkUpdate": "https://github.com/Roxyz0501/GlamourSaver/releases/download/v1.0.0.4/GlamourSaver-1.0.0.4.zip",
+  "DownloadLinkInstall": "https://github.com/Roxyz0501/GlamourSaver/releases/download/v1.0.0.5/GlamourSaver-1.0.0.5.zip",
+  "DownloadLinkUpdate": "https://github.com/Roxyz0501/GlamourSaver/releases/download/v1.0.0.5/GlamourSaver-1.0.0.5.zip",
   "LastUpdate": 0
 }

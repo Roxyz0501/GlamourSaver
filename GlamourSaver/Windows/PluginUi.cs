@@ -20,6 +20,15 @@ public sealed class PluginUi : IDisposable
     private readonly ScreenCaptureService capture;
     private readonly DiscordWebhookService discord;
     private readonly LocalizationService localization;
+    private readonly StandardPluginCommands commandsTab = new(
+        new PluginCommand(Plugin.Command, new InfoText(
+            "Open the Glamour Saver settings.",
+            "Glamour Saverの設定画面を開きます。",
+            "Öffnet die Einstellungen von Glamour Saver.",
+            "Ouvre les paramètres de Glamour Saver.",
+            "Glamour Saver 설정 창을 엽니다.",
+            "打开 Glamour Saver 设置窗口。",
+            "開啟 Glamour Saver 設定視窗。")));
     private readonly ConfigurationStore<Configuration> store;
     private readonly OwnedOperation operation = new();
     private readonly System.Collections.Concurrent.ConcurrentQueue<Action> completions = new();
@@ -182,12 +191,16 @@ public sealed class PluginUi : IDisposable
                 T("Support", "支援"),
                 DrawSupportTab,
                 infoLabel: StandardPluginInfo.Title(localization.LanguageCode),
-                drawInfo: null); // No required or feature-specific external plugin dependencies.
+                drawInfo: null, // No required or feature-specific external plugin dependencies.
+                commandsLabel: StandardPluginCommands.Title(localization.LanguageCode),
+                drawCommands: DrawCommands);
 
             ImGui.EndTabBar();
         }
         ImGui.End();
     }
+
+    private void DrawCommands() => commandsTab.Draw(localization.LanguageCode);
 
     private unsafe void DrawGeneralSettings()
     {

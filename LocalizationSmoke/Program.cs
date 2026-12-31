@@ -16,19 +16,14 @@ foreach (var saved in LocalizationService.SelectionOrder) Eq(saved, Localization
 foreach (var value in new[] { DisplayLanguage.English, DisplayLanguage.Japanese }) { var c = new Configuration { Version = 3, DisplayLanguage = value }; c.Migrate(); Eq(value, c.DisplayLanguage!.Value, "legacy"); }
 foreach (var value in new[] { (DisplayLanguage)0, (DisplayLanguage)99 }) { var c = new Configuration { Version = 3, DisplayLanguage = value }; c.Migrate(); if (c.DisplayLanguage != null) throw new Exception("invalid migration"); }
 foreach (var language in LocalizationService.SelectionOrder) { var l = new LocalizationService(new Configuration { DisplayLanguage = language }); if (!l.Format("Posted {0}'s glamour.", "Test").Contains("Test")) throw new Exception($"format {language}"); }
-var canonical = File.ReadAllText(Path.GetFullPath("../templates/Dalamud/StandardPluginTabs.cs")).Replace("\r\n", "\n");
-var copied = File.ReadAllText("GlamourSaver/Shared/StandardPluginTabs.cs").Replace("\r\n", "\n");
-if (canonical != copied) throw new Exception("StandardPluginTabs.cs differs from the canonical template.");
+foreach (var name in new[] { "StandardPluginTabs.cs", "StandardPluginCommands.cs", "StandardPluginInfo.cs" })
+    if (!File.ReadAllBytes($"../templates/Dalamud/{name}").SequenceEqual(File.ReadAllBytes($"GlamourSaver/Shared/{name}")))
+        throw new Exception($"{name} differs from the canonical template.");
 var uiSource = File.ReadAllText("GlamourSaver/Windows/PluginUi.cs");
 if (uiSource.Split("DrawStandardTrailingTabs(", StringSplitOptions.None).Length - 1 != 1)
     throw new Exception("DrawStandardTrailingTabs must be called exactly once.");
 if (uiSource.Contains("ImGui.BeginTabItem(", StringComparison.Ordinal))
     throw new Exception("PluginUi contains a tab outside the canonical trailing group.");
-var helperSettings = canonical.IndexOf("settingsLabel", StringComparison.Ordinal);
-var helperLanguage = canonical.IndexOf("languageSettingsLabel", helperSettings + 1, StringComparison.Ordinal);
-var helperSupport = canonical.IndexOf("supportLabel", helperLanguage + 1, StringComparison.Ordinal);
-if (!(helperSettings >= 0 && helperSettings < helperLanguage && helperLanguage < helperSupport))
-    throw new Exception("Canonical trailing tab order is invalid.");
 var fixture = Path.GetFullPath(Path.Combine("LocalizationSmoke", ".scratch-" + Guid.NewGuid().ToString("N")));
 Directory.CreateDirectory(fixture);
 try
@@ -47,9 +42,9 @@ try
     if (reopened.Value.Version != 4 || reopened.Value.DisplayLanguage != DisplayLanguage.Japanese) throw new Exception("Saved migration reload");
     reopened.Flush();
     if (reopened.Saves != 0) throw new Exception("No write on valid restart");
+    CommandTabSmoke.Run(Path.Combine(fixture, "commands.json"));
 }
 finally { Directory.Delete(fixture, true); }
-if (!File.ReadAllBytes("../templates/Dalamud/StandardPluginTabs.cs").SequenceEqual(File.ReadAllBytes("GlamourSaver/Shared/StandardPluginTabs.cs"))) throw new Exception("Canonical bytes differ");
 var png = await ScreenCaptureService.EncodePngAsync(new byte[16], new GlamourSaver.Models.ScreenRegion(0, 0, 2, 2), CancellationToken.None);
 if (!png.Take(8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) throw new Exception("PNG encode");
 try

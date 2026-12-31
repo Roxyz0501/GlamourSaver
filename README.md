@@ -51,6 +51,8 @@ Nothing is sent automatically. Posting occurs only after the user explicitly pre
 
 - `/glamoursaver` — Open the settings window.
 
+In **Commands**, next to **Settings**, select the copy icon to copy `/glamoursaver` to the clipboard. Copying does not run the command or send anything to Discord.
+
 ## Settings
 
 - `Language settings` tab: Choose `日本語`, `English`, `Deutsch`, `Français`, `한국어`, `简体中文`, or `繁體中文`. With no valid saved value, the plugin checks the game language first, then Dalamud's public UI language, then English. It saves that concrete choice once; there is no Auto value and startup never overwrites a saved choice. Dalamud API 15 exposes no separate public launcher-language API, so private launcher settings are not read.
@@ -122,7 +124,7 @@ dotnet restore .\GlamourSaver\GlamourSaver.csproj --locked-mode
 dotnet build .\GlamourSaver\GlamourSaver.csproj -c Release --no-restore
 ```
 
-The SDK is pinned by `global.json`, and NuGet dependencies are pinned by `packages.lock.json`. The versioned archive is generated at `GlamourSaver/bin/Release/GlamourSaver/GlamourSaver-1.0.0.4.zip`.
+The SDK is pinned by `global.json`, and NuGet dependencies are pinned by `packages.lock.json`. The versioned archive is generated at `GlamourSaver/bin/Release/GlamourSaver/GlamourSaver-1.0.0.5.zip`.
 
 ## Optional support
 
